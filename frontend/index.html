@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Full-Stack Calculator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: 
+        linear-gradient(120deg, #b79891cc 0%, #94716bcc 100%),
+        url('https://png.pngtree.com/thumb_back/fh260/background/20200703/pngtree-hand-drawn-math-education-calculator-ruler-background-image_340650.jpg') no-repeat center center fixed;
+      background-size: cover;
+      margin: 40px;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #d4145a;
+      text-align: center;
+      margin-bottom: 20px;
+      text-shadow: 2px 2px 6px #fed1d1;
+    }
+    #calc-container {
+      max-width: 350px;
+      margin: 0 auto;
+      background: linear-gradient(145deg, #89f7fe 0%, #66a6ff 100%);
+      border-radius: 20px;
+      box-shadow: 0 8px 24px #91c5f8cc;
+      padding: 30px 24px 12px 24px;
+    }
+    #display {
+      font-size: 1.8em;
+      width: 100%;
+      margin-bottom: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      border: none;
+      background: #ffffffcc;
+      color: #3e3e3e;
+      box-shadow: inset 0 0 8px #6db7ff88;
+      text-align: right;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, 70px);
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 15px;
+    }
+    button {
+      padding: 18px 0;
+      border-radius: 12px;
+      border: none;
+      font-size: 1em;
+      font-weight: 700;
+      color: #fff;
+      cursor: pointer;
+      background: linear-gradient(135deg, #ff7e5f, #feb47b);
+      box-shadow: 0 4px 12px #fd804c99;
+      transition: background 0.3s, transform 0.1s;
+    }
+    button:active {
+      background: linear-gradient(135deg, #d65a33, #da8849);
+      transform: scale(0.95);
+    }
+    button:nth-child(4n) {
+      background: linear-gradient(135deg, #6a11cb, #2575fc);
+      box-shadow: 0 4px 12px #5665e9cc;
+    }
+    button#save {
+      background: linear-gradient(135deg, #11998e, #38ef7d);
+      box-shadow: 0 4px 12px #2acc5bcc;
+    }
+    button#showHistory {
+      background: linear-gradient(135deg, #fc4a1a, #f7b733);
+      box-shadow: 0 4px 12px #f0802ccc;
+    }
+    #history {
+      margin-top: 30px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f6d365, #fda085);
+      padding: 22px;
+      min-height: 50px;
+      box-shadow: 0 6px 20px #fca96caa;
+      color: #573d11;
+      font-weight: 600;
+      font-size: 1.05em;
+    }
+    .entry {
+      background: linear-gradient(135deg, #f0ab51, #b96f37);
+      border-radius: 10px;
+      padding: 8px 15px;
+      margin: 6px 0;
+      color: #fff8e7;
+      box-shadow: 0 2px 8px #c69e5111;
+    }
+    .entry small {
+      color: #ffd79e;
+      float: right;
+      font-size: 0.75em;
+      font-weight: 500;
+    }
+    @media (max-width: 400px) {
+      #calc-container {
+        padding: 16px 3vw;
+      }
+      .grid {
+        grid-template-columns: repeat(4, 20vw);
+      }
+      button {
+        padding: 14px;
+        font-size: 1.1em;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Calculator</h1>
+  <div id="calc-container">
+    <input id="display" disabled />
+    <div class="grid">
+      <!-- Number and operator buttons same as before -->
+      <button onclick="press('7')">7</button>
+      <button onclick="press('8')">8</button>
+      <button onclick="press('9')">9</button>
+      <button onclick="press('/')">÷</button>
+      <button onclick="press('4')">4</button>
+      <button onclick="press('5')">5</button>
+      <button onclick="press('6')">6</button>
+      <button onclick="press('*')">×</button>
+      <button onclick="press('1')">1</button>
+      <button onclick="press('2')">2</button>
+      <button onclick="press('3')">3</button>
+      <button onclick="press('-')">−</button>
+      <button onclick="press('0')">0</button>
+      <button onclick="press('.')">.</button>
+      <button onclick="calculate()">=</button>
+      <button onclick="press('+')">+</button>
+      <button onclick="clearDisplay()">C</button>
+      <!-- Scientific function buttons -->
+      <button onclick="press('Math.sin(')">sin</button>
+      <button onclick="press('Math.cos(')">cos</button>
+      <button onclick="press('Math.tan(')">tan</button>
+      <button onclick="press('Math.log(')">log</button>
+      <button onclick="press('Math.sqrt(')">√</button>
+      <button onclick="press('Math.PI')">π</button>
+      <button onclick="press('%')">mod</button>
+      <button onclick="press('Math.random()')">ran</button>
+      <button onclick="closeBracket()">)</button>
+      <button id="save" onclick="saveHistory()">Save</button>
+      <button id="showHistory" onclick="fetchHistory()">Show History</button>
+    </div>
+    <div id="history"></div>
+  </div>
+  <script>
+    let calculation = '';
+    let lastResult = '';
+
+    function press(val) {
+      calculation += val;
+      document.getElementById('display').value = calculation;
+    }
+
+    function calculate() {
+      try {
+        // Replace visual symbols with JS equivalents
+        const expr = calculation.replace(/÷/g, '/').replace(/×/g, '*').replace(/−/g, '-');
+        lastResult = eval(expr).toString();
+        document.getElementById('display').value = lastResult;
+        calculation = lastResult;
+      } catch {
+        document.getElementById('display').value = 'Error';
+        lastResult = '';
+      }
+    }
+
+    function clearDisplay() {
+      calculation = '';
+      lastResult = '';
+      document.getElementById('display').value = '';
+    }
+
+    function closeBracket() {
+      calculation += ')';
+      document.getElementById('display').value = calculation;
+    }
+
+    function saveHistory() {
+      if (!calculation || lastResult === '' || lastResult === 'Error') {
+        alert('Calculate a result first!');
+        return;
+      }
+      fetch('http://localhost:5000/api/history', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operation: calculation, result: lastResult }),
+      })
+        .then((res) => {
+          if (!res.ok) throw new Error('Network response was not ok');
+          return res.json();
+        })
+        .then(() => fetchHistory())
+        .catch(() => alert('Failed to save history, check backend.'));
+    }
+
+    function formatAMPM(date) {
+  // Convert to IST (UTC+5:30)
+  const ISTOffset = 330; // IST offset UTC +5:30
+  // get UTC time + IST offset
+  let localDate = new Date(date.getTime() + (ISTOffset + date.getTimezoneOffset())*60000);
+
+  let hours = localDate.getHours();
+  let minutes = localDate.getMinutes();
+  let seconds = localDate.getSeconds();
+  let ampm = hours >= 12 ? 'pm' : 'am';
+  hours = hours % 12;
+  hours = hours ? hours : 12;
+  minutes = minutes < 10 ? '0'+minutes : minutes;
+  seconds = seconds < 10 ? '0'+seconds : seconds;
+  let month = localDate.getMonth() + 1;
+  let day = localDate.getDate();
+  let year = localDate.getFullYear();
+  return `${day}/${month}/${year}, ${hours}:${minutes}:${seconds} ${ampm}`;
+}
+
+
+    function fetchHistory() {
+      fetch('http://localhost:5000/api/history')
+        .then((res) => {
+          if (!res.ok) throw new Error('Network response was not ok');
+          return res.json();
+        })
+        .then((data) => {
+          const historyDiv = document.getElementById('history');
+          if (!Array.isArray(data) || data.length === 0) {
+            historyDiv.innerHTML = '<em>No history yet.</em>';
+            return;
+          }
+          historyDiv.innerHTML =
+            '<b>Calculation History:</b><br>' +
+            data
+              .map(
+                (entry) =>
+                  `<div class="entry">${entry.operation} = ${entry.result} <small>(${formatAMPM(new Date(
+                    entry.time
+                  ))})</small></div>`
+              )
+              .join('');
+        })
+        .catch(() => {
+          document.getElementById('history').innerHTML = '<em>Failed to load history.</em>';
+        });
+    }
+  </script>
+</body>
+</html>
